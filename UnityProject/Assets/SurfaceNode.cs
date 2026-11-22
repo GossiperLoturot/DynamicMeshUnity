@@ -78,7 +78,5 @@ public class SurfaceNode : MonoBehaviour
     }
 
     [DllImport("libdynmesh")]
-    private static extern int naive_surface_nets(
-        float[] sdf, int size, Vector3[] vertices, Vector3[] normals, Vector4[] tangents, int[] triangles,
-        Bounds[] bounds);
+    private static extern int naive_surface_nets(float[] sdf, int size, Vector3[] vertices, Vector3[] normals, Vector4[] tangents, int[] triangles, Bounds[] bounds);
 }

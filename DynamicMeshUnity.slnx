@@ -1,0 +1,7 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Project Path="Plugin/Plugin.vcxproj" Id="f96120ab-9442-4eca-bc2b-1bbfad07336c" />
+  <Project Path="PluginTest/PluginTest.vcxproj" Id="ef9cf0ff-0cf8-4d8f-ac9e-69dc209013e4" />
+</Solution>

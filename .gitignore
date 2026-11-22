@@ -1,0 +1,12 @@
+Library
+Logs
+Temp
+UserSettings
+UnityProject/*.csproj
+UnityProject/*.slnx
+*.dll
+
+.vs
+.vsconfig
+x64
+packages
