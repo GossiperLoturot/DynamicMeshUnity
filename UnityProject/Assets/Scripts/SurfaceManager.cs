@@ -8,7 +8,7 @@ public class SurfaceManager : MonoBehaviour
     private int poolSize = 8;
     [SerializeField]
     private GameObject node;
-    
+
     void Start()
     {
         for (var y = 0; y < poolSize; y++)

@@ -13,10 +13,10 @@ public class SurfaceNode : MonoBehaviour
         public int[] triangles;
         public Bounds bounds;
     }
-    
+
     private ConcurrentQueue<MeshData> _meshData;
     private MeshFilter _meshFilter;
-    
+
     void Start()
     {
         _meshData = new ConcurrentQueue<MeshData>();
@@ -25,7 +25,7 @@ public class SurfaceNode : MonoBehaviour
         var origin = this.transform.position;
         Task.Run(() => Worker(origin));
     }
-    
+
     private async Task Worker(Vector3 origin)
     {
         var size = 16 + 2;
@@ -48,7 +48,7 @@ public class SurfaceNode : MonoBehaviour
         }
 
         naive_surface_nets(sdf, size, vertices, normals, tangents, triangles, bounds);
-        
+
         var meshData = new MeshData
         {
             vertices = vertices,
@@ -59,20 +59,20 @@ public class SurfaceNode : MonoBehaviour
         };
         _meshData.Enqueue(meshData);
     }
-    
+
     private void Update()
     {
         if (_meshData.TryDequeue(out var meshData))
         {
             var mesh = new Mesh();
-            
+
             mesh.MarkDynamic();
             mesh.SetVertices(meshData.vertices);
             mesh.SetNormals(meshData.normals);
             mesh.SetTangents(meshData.tangents);
             mesh.SetIndices(meshData.triangles, MeshTopology.Triangles, 0);
             mesh.bounds = meshData.bounds;
-            
+
             _meshFilter.sharedMesh = mesh;
         }
     }

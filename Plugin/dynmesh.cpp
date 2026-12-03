@@ -13,8 +13,6 @@ namespace dynmesh {
 
 using namespace glm;
 
-namespace {
-
 constexpr float h = 0.01f;
 
 constexpr ivec3 neighbors[8] =
@@ -125,24 +123,15 @@ void make_face(
   }
 }
 
-} // namespace
-
-extern "C" void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API naive_surface_nets(
-  const float *sdf,
+void naive_surface_nets_impl(
+  const std::span<const float> sdf,
   const int size,
-  float *vertices,
-  float *normals,
-  float *tangents,
-  int *triangles,
-  float *bounds)
+  std::span<vec3> vertices,
+  std::span<vec3> normals,
+  std::span<vec4> tangents,
+  std::span<int> triangles,
+  std::span<vec3> bounds)
 {
-  const std::span<const float> sdf_span(sdf, size * size * size);
-  std::span<vec3> vertices_span(reinterpret_cast<vec3 *>(vertices), size * size * size);
-  std::span<vec3> normals_span(reinterpret_cast<vec3 *>(normals), size * size * size);
-  std::span<vec4> tangents_span(reinterpret_cast<vec4 *>(tangents), size * size * size);
-  std::span<int> triangles_span(triangles, size * size * size * 18);
-  std::span<vec3> bounds_span(reinterpret_cast<vec3*>(bounds), 2);
-
   vec3 min_bound = { 0.0f, 0.0f, 0.0f };
   vec3 max_bound = { 0.0f, 0.0f, 0.0f };
 
@@ -159,14 +148,14 @@ extern "C" void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API naive_surface_nets(
         const ivec3 p = { x, y, z };
 
         int mask = 0;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 0), size)]) mask |= 1 << 0;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 1), size)]) mask |= 1 << 1;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 2), size)]) mask |= 1 << 2;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 3), size)]) mask |= 1 << 3;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 4), size)]) mask |= 1 << 4;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 5), size)]) mask |= 1 << 5;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 6), size)]) mask |= 1 << 6;
-        if (0.0f > sdf_span[get_id(sample_neighbor_p(p, 7), size)]) mask |= 1 << 7;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 0), size)]) mask |= 1 << 0;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 1), size)]) mask |= 1 << 1;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 2), size)]) mask |= 1 << 2;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 3), size)]) mask |= 1 << 3;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 4), size)]) mask |= 1 << 4;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 5), size)]) mask |= 1 << 5;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 6), size)]) mask |= 1 << 6;
+        if (0.0f > sdf[get_id(sample_neighbor_p(p, 7), size)]) mask |= 1 << 7;
 
         if (mask == 0 || mask == 255) continue;
 
@@ -190,19 +179,19 @@ extern "C" void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API naive_surface_nets(
 
           const ivec3 p0 = sample_neighbor_p(p, nid0);
           const ivec3 p1 = sample_neighbor_p(p, nid1);
-          const float sd0 = sdf_span[get_id(p0, size)];
-          const float sd1 = sdf_span[get_id(p1, size)];
+          const float sd0 = sdf[get_id(p0, size)];
+          const float sd1 = sdf[get_id(p1, size)];
           vertex += lerp(static_cast<vec3>(p0), static_cast<vec3>(p1), (0.0f - sd0) / (sd1 - sd0));
           ++crossing_edge_count;
         }
 
         vertex /= float(crossing_edge_count);
-        const vec3 normal = sample_normal(vertex, sdf_span, size);
+        const vec3 normal = sample_normal(vertex, sdf, size);
         const vec3 tangent = sample_tangent(normal);
 
-        vertices_span[vertex_count] = vertex;
-        normals_span[vertex_count] = normal;
-        tangents_span[vertex_count] = vec4(tangent, 0.0f);
+        vertices[vertex_count] = vertex;
+        normals[vertex_count] = normal;
+        tangents[vertex_count] = vec4(tangent, 0.0f);
 
         indices[get_id(p, size)] = vertex_count;
         ++vertex_count;
@@ -217,15 +206,33 @@ extern "C" void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API naive_surface_nets(
         const int id4 = indices[get_id(sample_neighbor_n(p, 4), size)];
         const int id5 = indices[get_id(sample_neighbor_n(p, 5), size)];
         const int id7 = indices[get_id(sample_neighbor_n(p, 7), size)];
-        if ((mask >> 1 & 1) != 0 != outside) make_face(triangles_span, triangle_count, id0, id3, id7, id4, outside);
-        if ((mask >> 3 & 1) != 0 != outside) make_face(triangles_span, triangle_count, id0, id4, id5, id1, outside);
-        if ((mask >> 4 & 1) != 0 != outside) make_face(triangles_span, triangle_count, id0, id1, id2, id3, outside);
+        if ((mask >> 1 & 1) != 0 != outside) make_face(triangles, triangle_count, id0, id3, id7, id4, outside);
+        if ((mask >> 3 & 1) != 0 != outside) make_face(triangles, triangle_count, id0, id4, id5, id1, outside);
+        if ((mask >> 4 & 1) != 0 != outside) make_face(triangles, triangle_count, id0, id1, id2, id3, outside);
       }
     }
   }
 
-  bounds_span[0] = (min_bound + max_bound) * 0.5f;
-  bounds_span[1] = (max_bound - min_bound) * 0.5f;
+  bounds[0] = (min_bound + max_bound) * 0.5f;
+  bounds[1] = (max_bound - min_bound) * 0.5f;
+}
+
+extern "C" void UNITY_INTERFACE_EXPORT UNITY_INTERFACE_API naive_surface_nets(
+  const float* sdf,
+  const int size,
+  float* vertices,
+  float* normals,
+  float* tangents,
+  int* triangles,
+  float* bounds)
+{
+  const std::span<const float> sdf_span(sdf, size * size * size);
+  std::span<vec3> vertices_span(reinterpret_cast<vec3*>(vertices), size * size * size);
+  std::span<vec3> normals_span(reinterpret_cast<vec3*>(normals), size * size * size);
+  std::span<vec4> tangents_span(reinterpret_cast<vec4*>(tangents), size * size * size);
+  std::span<int> triangles_span(triangles, size * size * size * 18);
+  std::span<vec3> bounds_span(reinterpret_cast<vec3*>(bounds), 2);
+  dynmesh::naive_surface_nets_impl(sdf_span, size, vertices_span, normals_span, tangents_span, triangles_span, bounds_span);
 }
 
 } // namespace dynmesh
