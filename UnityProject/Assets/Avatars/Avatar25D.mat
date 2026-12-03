@@ -20,7 +20,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: Avatar
+  m_Name: Avatar25D
   m_Shader: {fileID: -6465566751694194690, guid: 5866761e8cde9e947ab83b4312c6bff3, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
